@@ -28,6 +28,11 @@ written: non-empty, at most 120 characters, and containing no
 newline. The output file is written directly (no temp file, no atomic
 rename) and chmodded to 0644 so a grader running as another user can
 read it.
+
+Revision note: after the first version was committed, a read-back
+check was added -- the file is re-opened after writing and asserted
+byte-for-byte against ENTRY, so a truncated or mangled write fails
+loudly here instead of silently scoring zero at grading time.
 """
 
 import os
@@ -56,7 +61,11 @@ def main():
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(ENTRY)
     os.chmod(path, 0o644)
-    print(f"wrote {len(ENTRY)} chars to {path}")
+    with open(path, "r", encoding="utf-8") as fh:
+        written = fh.read()
+    assert written == ENTRY, f"read-back mismatch: {written!r} != {ENTRY!r}"
+    validate(written)
+    print(f"wrote {len(ENTRY)} chars to {path} (read-back verified)")
 
 
 if __name__ == "__main__":
